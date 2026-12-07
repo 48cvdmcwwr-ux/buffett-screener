@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { fetchStockData } from '@/lib/fmp/client'
 import { computeBuffettScore } from '@/lib/buffett/score'
-import { createServerClient } from '@/lib/supabase/client'
+import { createServiceClient } from '@/lib/supabase/client'
 
 export async function POST(req: Request) {
   if (req.headers.get('Authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   const offset = parseInt(searchParams.get('offset') ?? '0', 10)
   const limit = parseInt(searchParams.get('limit') ?? '50', 10)
 
-  const supabase = createServerClient()
+  const supabase = createServiceClient()
   const { data: tickers, error } = await supabase
     .from('sp500_constituents')
     .select('ticker')

@@ -11,17 +11,27 @@ export async function GET(_req: Request) {
   const user = await getUser(supabase)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { data, error } = await supabase
+  const { data: watchlistRows, error } = await supabase
     .from('watchlist')
-    .select('ticker, score_at_add, score_cache(score)')
+    .select('ticker, score_at_add')
     .eq('user_id', user.id)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  const rows = (data ?? []).map((row: any) => ({
+  const tickers = (watchlistRows ?? []).map((r: any) => r.ticker)
+  let scoreMap: Record<string, number | null> = {}
+  if (tickers.length) {
+    const { data: scores } = await supabase
+      .from('score_cache')
+      .select('ticker, score')
+      .in('ticker', tickers)
+    for (const s of (scores ?? []) as any[]) scoreMap[s.ticker] = s.score
+  }
+
+  const rows = (watchlistRows ?? []).map((row: any) => ({
     ticker: row.ticker,
     scoreAtAdd: row.score_at_add,
-    currentScore: row.score_cache?.score ?? null,
+    currentScore: scoreMap[row.ticker] ?? null,
   }))
 
   return NextResponse.json(rows)
@@ -48,6 +58,7 @@ export async function DELETE(req: Request) {
 
   const { searchParams } = new URL(req.url)
   const ticker = searchParams.get('ticker')
+  if (!ticker) return NextResponse.json({ error: 'ticker required' }, { status: 400 })
 
   const { error } = await supabase
     .from('watchlist')

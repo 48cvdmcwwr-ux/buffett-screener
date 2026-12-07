@@ -44,7 +44,7 @@ export function evaluateROE(annuals: AnnualFinancials[]): CriterionResult {
     id: 1,
     label: 'Return on Equity',
     value: avgROE,
-    valueLabel: `${(avgROE * 100).toFixed(1)}%`,
+    valueLabel: isInvalid(avgROE) ? 'N/A' : `${(avgROE * 100).toFixed(1)}%`,
     threshold: '≥ 15%',
     status,
     pointsEarned,
@@ -54,8 +54,9 @@ export function evaluateROE(annuals: AnnualFinancials[]): CriterionResult {
 }
 
 export function evaluateDebtToEquity(annuals: AnnualFinancials[]): CriterionResult {
-  const de = annuals[0].debtToEquity
   const pointsMax = 15
+  if (!annuals.length) return { id: 2, label: 'Debt / Equity', value: 0, valueLabel: 'N/A', threshold: '≤ 0.5', status: 'fail', pointsEarned: 0, pointsMax }
+  const de = annuals[0].debtToEquity
   let status: CriterionStatus
   let pointsEarned: number
 
@@ -80,10 +81,11 @@ export function evaluateDebtToEquity(annuals: AnnualFinancials[]): CriterionResu
 }
 
 export function evaluateEPSGrowth(annuals: AnnualFinancials[]): CriterionResult {
+  const pointsMax = 20
+  if (annuals.length < 2) return { id: 3, label: 'EPS Growth', value: NaN, valueLabel: 'N/A', threshold: '≥ 10%/yr', status: 'fail', pointsEarned: 0, pointsMax, yearsAvailable: annuals.length }
   const years = Math.min(annuals.length, 10)
   const sorted = annuals.slice(0, years).sort((a, b) => a.year - b.year)
   const epsCAGR = cagr(sorted[0].eps, sorted[sorted.length - 1].eps, years - 1)
-  const pointsMax = 20
   let status: CriterionStatus
   let basePts: number
 
@@ -103,7 +105,7 @@ export function evaluateEPSGrowth(annuals: AnnualFinancials[]): CriterionResult 
     id: 3,
     label: 'EPS Growth',
     value: epsCAGR,
-    valueLabel: `${(epsCAGR * 100).toFixed(1)}%/yr`,
+    valueLabel: isInvalid(epsCAGR) ? 'N/A' : `${(epsCAGR * 100).toFixed(1)}%/yr`,
     threshold: '≥ 10%/yr',
     status,
     pointsEarned,
@@ -174,8 +176,9 @@ export function evaluateFreeCashFlow(annuals: AnnualFinancials[]): CriterionResu
 }
 
 export function evaluatePERatio(annuals: AnnualFinancials[]): CriterionResult {
-  const pe = annuals[0].peRatio
   const pointsMax = 10
+  if (!annuals.length) return { id: 6, label: 'Price / Earnings', value: 0, valueLabel: 'N/A', threshold: '≤ 25', status: 'fail', pointsEarned: 0, pointsMax }
+  const pe = annuals[0].peRatio
   let status: CriterionStatus
   let pointsEarned: number
 
@@ -202,10 +205,11 @@ export function evaluatePERatio(annuals: AnnualFinancials[]): CriterionResult {
 }
 
 export function evaluateRevenueGrowth(annuals: AnnualFinancials[]): CriterionResult {
+  const pointsMax = 5
+  if (annuals.length < 2) return { id: 7, label: 'Revenue Growth', value: NaN, valueLabel: 'N/A', threshold: '≥ 5%/yr', status: 'fail', pointsEarned: 0, pointsMax, yearsAvailable: annuals.length }
   const years = Math.min(annuals.length, 10)
   const sorted = annuals.slice(0, years).sort((a, b) => a.year - b.year)
   const revCAGR = cagr(sorted[0].revenue, sorted[sorted.length - 1].revenue, years - 1)
-  const pointsMax = 5
   let status: CriterionStatus
   let basePts: number
 
@@ -225,7 +229,7 @@ export function evaluateRevenueGrowth(annuals: AnnualFinancials[]): CriterionRes
     id: 7,
     label: 'Revenue Growth',
     value: revCAGR,
-    valueLabel: `${(revCAGR * 100).toFixed(1)}%/yr`,
+    valueLabel: isInvalid(revCAGR) ? 'N/A' : `${(revCAGR * 100).toFixed(1)}%/yr`,
     threshold: '≥ 5%/yr',
     status,
     pointsEarned,
@@ -235,8 +239,9 @@ export function evaluateRevenueGrowth(annuals: AnnualFinancials[]): CriterionRes
 }
 
 export function evaluateFCFToNetIncome(annuals: AnnualFinancials[]): CriterionResult {
-  const ratio = annuals[0].fcfToNetIncome
   const pointsMax = 5
+  if (!annuals.length) return { id: 8, label: 'FCF / Net Income', value: 0, valueLabel: 'N/A', threshold: '≥ 0.8', status: 'fail', pointsEarned: 0, pointsMax }
+  const ratio = annuals[0].fcfToNetIncome
   let status: CriterionStatus
   let pointsEarned: number
 

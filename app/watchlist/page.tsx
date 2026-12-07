@@ -1,5 +1,5 @@
 import { createServerClient } from '@/lib/supabase/client'
-import { redirect } from 'next/navigation'
+import { redirect, revalidatePath } from 'next/navigation'
 
 interface WatchlistItem {
   ticker: string
@@ -20,12 +20,19 @@ function ScoreDelta({ scoreAtAdd, currentScore }: { scoreAtAdd: number | null; c
 }
 
 async function RemoveButton({ ticker }: { ticker: string }) {
-  async function remove() {
+  async function removeFromWatchlist(formData: FormData) {
     'use server'
-    await fetch(`/api/watchlist?ticker=${ticker}`, { method: 'DELETE' })
+    const t = formData.get('ticker') as string
+    if (!t) return
+    const supabase = createServerClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    await supabase.from('watchlist').delete().eq('user_id', user.id).eq('ticker', t)
+    revalidatePath('/watchlist')
   }
   return (
-    <form action={remove}>
+    <form action={removeFromWatchlist}>
+      <input type="hidden" name="ticker" value={ticker} />
       <button type="submit" className="text-xs text-red-500 hover:text-red-700 transition-colors">
         Remove
       </button>
@@ -38,16 +45,28 @@ export default async function WatchlistPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data, error } = await supabase
+  const { data: watchlistRows, error } = await supabase
     .from('watchlist')
-    .select('ticker, score_at_add, score_cache(score)')
+    .select('ticker, score_at_add')
     .eq('user_id', user.id)
     .order('added_at', { ascending: false })
 
-  const items: WatchlistItem[] = (data ?? []).map((row: any) => ({
+  if (error) return <main className="max-w-5xl mx-auto px-4 py-8"><p className="text-red-500">Failed to load watchlist.</p></main>
+
+  const tickers = (watchlistRows ?? []).map((r: any) => r.ticker)
+  let scoreMap: Record<string, number | null> = {}
+  if (tickers.length) {
+    const { data: scores } = await supabase
+      .from('score_cache')
+      .select('ticker, score')
+      .in('ticker', tickers)
+    for (const s of (scores ?? []) as any[]) scoreMap[s.ticker] = s.score
+  }
+
+  const items: WatchlistItem[] = (watchlistRows ?? []).map((row: any) => ({
     ticker: row.ticker,
     scoreAtAdd: row.score_at_add,
-    currentScore: row.score_cache?.score ?? null,
+    currentScore: scoreMap[row.ticker] ?? null,
   }))
 
   return (

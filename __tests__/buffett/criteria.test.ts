@@ -184,3 +184,26 @@ describe('evaluateFCFToNetIncome', () => {
     expect(evaluateFCFToNetIncome(makeAnnuals(1, { fcfToNetIncome: Infinity }))).toMatchObject({ status: 'fail', pointsEarned: 0 })
   })
 })
+
+describe('empty annuals guard', () => {
+  it('evaluateDebtToEquity returns fail with 0 pts on empty array', () => {
+    expect(() => evaluateDebtToEquity([])).not.toThrow()
+    expect(evaluateDebtToEquity([])).toMatchObject({ status: 'fail', pointsEarned: 0 })
+  })
+  it('evaluateEPSGrowth returns fail with 0 pts on empty array', () => {
+    expect(() => evaluateEPSGrowth([])).not.toThrow()
+    expect(evaluateEPSGrowth([])).toMatchObject({ status: 'fail', pointsEarned: 0 })
+  })
+  it('evaluatePERatio returns fail with 0 pts on empty array', () => {
+    expect(() => evaluatePERatio([])).not.toThrow()
+    expect(evaluatePERatio([])).toMatchObject({ status: 'fail', pointsEarned: 0 })
+  })
+  it('evaluateRevenueGrowth returns fail with 0 pts on empty array', () => {
+    expect(() => evaluateRevenueGrowth([])).not.toThrow()
+    expect(evaluateRevenueGrowth([])).toMatchObject({ status: 'fail', pointsEarned: 0 })
+  })
+  it('evaluateFCFToNetIncome returns fail with 0 pts on empty array', () => {
+    expect(() => evaluateFCFToNetIncome([])).not.toThrow()
+    expect(evaluateFCFToNetIncome([])).toMatchObject({ status: 'fail', pointsEarned: 0 })
+  })
+})

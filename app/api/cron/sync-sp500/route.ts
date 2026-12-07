@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { fetchSP500Constituents } from '@/lib/fmp/client'
-import { createServerClient } from '@/lib/supabase/client'
+import { createServiceClient } from '@/lib/supabase/client'
 
 export async function POST(req: Request) {
   if (req.headers.get('Authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   }
 
   const constituents = await fetchSP500Constituents()
-  const supabase = createServerClient()
+  const supabase = createServiceClient()
 
   const rows = constituents.map(c => ({
     ticker: c.ticker,

@@ -2,7 +2,7 @@ const mockInsert = jest.fn()
 const mockDelete = jest.fn()
 const mockEq = jest.fn()
 const mockEq2 = jest.fn()
-const mockSelect = jest.fn()
+const mockIn = jest.fn()
 const mockFrom = jest.fn()
 const mockGetUser = jest.fn()
 
@@ -13,9 +13,9 @@ jest.mock('../../lib/supabase/client', () => ({
   }),
 }))
 
-function mockRequest(url: string, body?: object) {
+function mockRequest(url: string, body?: object, method?: string) {
   return new Request(`http://localhost${url}`, {
-    method: body ? 'POST' : 'GET',
+    method: method ?? (body ? 'POST' : 'GET'),
     body: body ? JSON.stringify(body) : undefined,
     headers: body ? { 'Content-Type': 'application/json' } : {},
   })
@@ -24,26 +24,38 @@ function mockRequest(url: string, body?: object) {
 const mockUser = { id: 'user-123', email: 'test@example.com' }
 
 const mockWatchlistData = [
-  { ticker: 'AAPL', score_at_add: 72, score_cache: { score: 75 } },
+  { ticker: 'AAPL', score_at_add: 72 },
+]
+
+const mockScoreData = [
+  { ticker: 'AAPL', score: 75 },
 ]
 
 describe('watchlist API', () => {
   beforeEach(() => {
     mockGetUser.mockResolvedValue({ data: { user: mockUser }, error: null })
 
-    const mockEqChain = { eq: jest.fn().mockReturnThis(), data: mockWatchlistData, error: null }
-    mockEq2.mockReturnValue({ eq: jest.fn().mockReturnValue({ data: null, error: null }), data: null, error: null })
-    mockEq.mockReturnValue(mockEqChain)
+    // GET /watchlist — first query: watchlist rows
+    mockEq.mockReturnValue({ data: mockWatchlistData, error: null })
+    // GET /watchlist — second query: score_cache rows via .in()
+    mockIn.mockReturnValue({ data: mockScoreData, error: null })
 
-    const selectChain = { eq: mockEq, data: mockWatchlistData, error: null }
-    mockSelect.mockReturnValue(selectChain)
+    // DELETE chain: .eq('user_id').eq('ticker')
+    mockEq2.mockReturnValue({ eq: jest.fn().mockReturnValue({ data: null, error: null }), data: null, error: null })
+
     mockInsert.mockReturnValue({ data: null, error: null })
     mockDelete.mockReturnValue({ eq: mockEq2 })
-    mockFrom.mockImplementation((table: string) => ({
-      select: mockSelect,
-      insert: mockInsert,
-      delete: () => mockDelete(),
-    }))
+
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'score_cache') {
+        return { select: jest.fn().mockReturnValue({ in: mockIn }) }
+      }
+      return {
+        select: jest.fn().mockReturnValue({ eq: mockEq }),
+        insert: mockInsert,
+        delete: () => mockDelete(),
+      }
+    })
   })
 
   afterEach(() => jest.clearAllMocks())
@@ -67,7 +79,7 @@ describe('watchlist API', () => {
 
   it('DELETE returns 200 when item removed', async () => {
     const { DELETE } = await import('../../app/api/watchlist/route')
-    const res = await DELETE(mockRequest('/api/watchlist?ticker=AAPL'))
+    const res = await DELETE(mockRequest('/api/watchlist?ticker=AAPL', undefined, 'DELETE'))
     expect(res.status).toBe(200)
   })
 

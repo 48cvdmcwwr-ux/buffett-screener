@@ -1,10 +1,12 @@
 const mockFrom = jest.fn()
-const mockSelect = jest.fn()
+const mockSelectCache = jest.fn()
+const mockSelectConstituents = jest.fn()
 const mockGte = jest.fn()
 const mockOrder = jest.fn()
+const mockIn = jest.fn()
 
 jest.mock('../../lib/supabase/client', () => ({
-  createServerClient: () => ({
+  createServiceClient: () => ({
     from: mockFrom,
   }),
 }))
@@ -25,18 +27,29 @@ const makeCriteria = () =>
     pointsMax: i < 3 ? 10 : 5,
   }))
 
+const mockCacheData = [
+  { ticker: 'AAPL', score: 72, breakdown: { criteria: makeCriteria() } },
+  { ticker: 'MSFT', score: 85, breakdown: { criteria: makeCriteria() } },
+]
+
+const mockConstituentsData = [
+  { ticker: 'AAPL', name: 'Apple', sector: 'Technology' },
+  { ticker: 'MSFT', name: 'Microsoft', sector: 'Technology' },
+]
+
 describe('GET /api/screen', () => {
   beforeEach(() => {
-    mockOrder.mockResolvedValue({
-      data: [
-        { ticker: 'AAPL', name: 'Apple', sector: 'Technology', score: 72, breakdown: { criteria: makeCriteria() } },
-        { ticker: 'MSFT', name: 'Microsoft', sector: 'Technology', score: 85, breakdown: { criteria: makeCriteria() } },
-      ],
-      error: null,
-    })
+    mockOrder.mockResolvedValue({ data: mockCacheData, error: null })
     mockGte.mockReturnValue({ order: mockOrder })
-    mockSelect.mockReturnValue({ gte: mockGte })
-    mockFrom.mockReturnValue({ select: mockSelect })
+    mockSelectCache.mockReturnValue({ gte: mockGte })
+
+    mockIn.mockResolvedValue({ data: mockConstituentsData, error: null })
+    mockSelectConstituents.mockReturnValue({ in: mockIn })
+
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'sp500_constituents') return { select: mockSelectConstituents }
+      return { select: mockSelectCache }
+    })
   })
 
   afterEach(() => jest.clearAllMocks())
